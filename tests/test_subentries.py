@@ -92,6 +92,24 @@ async def test_reconfigure_load(hass: HomeAssistant, main_fuse_states) -> None:
     assert entry.subentries["sub_oven"].data == {"name": "Oven", "channels": {"L1": "sensor.oven"}}
 
 
+async def test_reconfigure_fixed_load(hass: HomeAssistant, main_fuse_states) -> None:
+    entry = make_entry(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    result = await hass.config_entries.subentries.async_init(
+        (entry.entry_id, "load"), context={"source": SOURCE_RECONFIGURE, "subentry_id": "sub_oven"}
+    )
+    result = await hass.config_entries.subentries.async_configure(
+        result["flow_id"], {"name": "Oven", "entity": "sensor.oven", "phase": "L1", "portable": True, "fixed": True}
+    )
+    assert result["errors"] == {"fixed": "fixed_portable"}
+    result = await hass.config_entries.subentries.async_configure(
+        result["flow_id"], {"name": "Oven", "entity": "sensor.oven", "phase": "L1", "fixed": True}
+    )
+    assert result["type"] is FlowResultType.ABORT and result["reason"] == "reconfigure_successful"
+    assert entry.subentries["sub_oven"].data == {"name": "Oven", "channels": {"L1": "sensor.oven"}, "fixed": True}
+
+
 async def test_detector_flow(hass: HomeAssistant, main_fuse_states) -> None:
     entry = await _setup(hass)
     result = await hass.config_entries.subentries.async_init(

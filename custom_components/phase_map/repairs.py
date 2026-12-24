@@ -25,7 +25,7 @@ from .const import (
     SUBENTRY_LOAD,
 )
 from .discovery import SUPPORTED_UNITS, used_entities
-from .engine import async_move_load
+from .engine import async_fix_load, async_move_load
 
 NO_PARENT_TEXT = {"en": "None: directly on the main fuse", "sv": "Ingen: direkt på huvudsäkringen"}
 METER_SELECTOR = selector.EntitySelector(
@@ -34,13 +34,23 @@ METER_SELECTOR = selector.EntitySelector(
 
 
 class LoadMovedFlow(RepairsFlow):
-    """Move the load to the phase the switch events point at."""
+    """Move the load to the phase the switch events point at, or keep it and stop asking."""
 
     def __init__(self, data: dict[str, Any]) -> None:
         self._data = data
 
+    def _placeholders(self) -> dict[str, str]:
+        return {k: str(self._data.get(k, "")) for k in ("name", "from", "to")}
+
     async def async_step_init(self, user_input: dict[str, str] | None = None) -> data_entry_flow.FlowResult:
-        return await self.async_step_confirm()
+        return self.async_show_menu(step_id="init", menu_options=["confirm", "stay"],
+                                    description_placeholders=self._placeholders())
+
+    async def async_step_stay(self, user_input: dict[str, str] | None = None) -> data_entry_flow.FlowResult:
+        """It is wired in on its configured phase: stop checking it, so this is never asked again."""
+        if not await async_fix_load(self.hass, self._data["entry_id"], self._data["subentry_id"]):
+            return self.async_abort(reason="load_gone")
+        return self.async_create_entry(data={})
 
     async def async_step_confirm(self, user_input: dict[str, str] | None = None) -> data_entry_flow.FlowResult:
         if user_input is not None:
@@ -49,10 +59,7 @@ class LoadMovedFlow(RepairsFlow):
             if not moved:
                 return self.async_abort(reason="load_gone")
             return self.async_create_entry(data={})
-        return self.async_show_form(
-            step_id="confirm",
-            description_placeholders={k: str(self._data.get(k, "")) for k in ("name", "from", "to")},
-        )
+        return self.async_show_form(step_id="confirm", description_placeholders=self._placeholders())
 
 
 class NewMeterFlow(RepairsFlow):

@@ -40,6 +40,7 @@ from .const import (
     CONF_NAME,
     CONF_PARENT,
     CONF_PHASES,
+    CONF_FIXED,
     CONF_PORTABLE,
     CONF_SOURCES,
     CONF_VOLTAGE,
@@ -100,6 +101,7 @@ class LoadModel:
     estimated_phases: list[str] = field(default_factory=list)
     parent: str | None = None                # subentry id of the meter this load sits behind
     portable: bool = False                   # follow it to a new phase without asking
+    fixed: bool = False                      # wired in: no phase check, never asks
     info_entity: str | None = None           # what the card opens on a click (default: the first channel)
 
     meter: str | None = None                 # one meter for several connected phases
@@ -163,6 +165,7 @@ class PhaseMapEngine:
                 connected=[p for p in self.phases if p in (sub.data.get(CONF_CONNECTED) or [])],
                 draw=sub.data.get(CONF_DRAW) or DRAW_EQUAL,
                 portable=bool(sub.data.get(CONF_PORTABLE)),
+                fixed=bool(sub.data.get(CONF_FIXED)),
                 info_entity=sub.data.get(CONF_INFO_ENTITY) or None,
             )
             for sub in entry.subentries.values()
@@ -209,7 +212,7 @@ class PhaseMapEngine:
         checks = []
         ignore: dict[str, set[str]] = {}
         for load in self.loads:
-            if len(load.channels) != 1:
+            if len(load.channels) != 1 or load.fixed:
                 continue
             parent = self.parents.get(load.subentry_id)
             # A parent with one meter for several phases cannot tell phases apart: compare
@@ -628,4 +631,15 @@ async def async_move_load(hass: HomeAssistant, entry_id: str, subentry_id: str, 
         return False
     (_, entity), = channels.items()
     hass.config_entries.async_update_subentry(entry, sub, data={**sub.data, CONF_CHANNELS: {phase: entity}})
+    return True
+
+
+async def async_fix_load(hass: HomeAssistant, entry_id: str, subentry_id: str) -> bool:
+    """Keep a single-phase load where it is configured and stop checking it (reloads the entry)."""
+    entry = hass.config_entries.async_get_entry(entry_id)
+    sub = entry.subentries.get(subentry_id) if entry else None
+    if sub is None or len(sub.data.get(CONF_CHANNELS) or {}) != 1:
+        return False
+    data = {k: v for k, v in sub.data.items() if k != CONF_PORTABLE}
+    hass.config_entries.async_update_subentry(entry, sub, data={**data, CONF_FIXED: True})
     return True

@@ -255,12 +255,14 @@
             "connected_phases": "Också ansluten till",
             "draw": "Effekten räknas",
             "portable": "Flyttbar: följ med när den flyttas till en annan fas",
-            "parent": "Överordnad mätare"
+            "parent": "Överordnad mätare",
+            "fixed": "Fast installerad: kontrollera aldrig flyttar"
           },
           "data_description": {
             "connected_phases": "Bara för en flerfaslast som mäts med en enda mätare, till exempel ett CEE-uttag eller en laddbox som mäts som totalt. Välj de andra faserna den är kopplad till: den ritas då som flerfaslast och kontrolleras inte för flyttar.",
             "draw": "Med mer än en fas: all mätarens effekt på fasen ovan (en enfasbil i en trefasladdbox), eller jämnt fördelad över de anslutna faserna.",
-            "portable": "För något som flyttas mellan uttag (ett element, en vattenkokare). Phase Map följer när den slås på och av; visar det tydligt en annan fas flyttas lasten dit automatiskt. Annars frågar den under Inställningar → Reparationer."
+            "portable": "För något som flyttas mellan uttag (ett element, en vattenkokare). Phase Map följer när den slås på och av; visar det tydligt en annan fas flyttas lasten dit automatiskt. Annars frågar den under Inställningar → Reparationer.",
+            "fixed": "För något som inte kan flyttas (en värmepump, en spis). Phase Map kontrollerar inte dess fas och frågar aldrig under Inställningar → Reparationer. Slå av för att kontrollera den igen."
           }
         }
       },
@@ -268,7 +270,8 @@
         "unsupported_unit": "Givaren måste rapportera A, mA, W eller kW.",
         "no_meter": "Välj en mätare för minst en fas.",
         "no_phase": "Välj minst en fas.",
-        "outside_parent": "Den överordnade mätaren mäter inte alla faser som den här lasten använder."
+        "outside_parent": "Den överordnade mätaren mäter inte alla faser som den här lasten använder.",
+        "fixed_portable": "En last kan inte vara både flyttbar och fast installerad."
       },
       "abort": {
         "reconfigure_successful": "Lasten uppdaterades."
@@ -348,6 +351,14 @@
       "title": "{name} verkar ha flyttats till {to}",
       "fix_flow": {
         "step": {
+          "init": {
+            "title": "{name} verkar ha flyttats till {to}",
+            "description": "När {name} slogs på eller av nyligen ändrades huvudsäkringen (eller mätaren den sitter efter) på **{to}**, inte på {from} där den är inställd. Den har troligen kopplats in i ett uttag på en annan fas.",
+            "menu_options": {
+              "confirm": "Flytta den till {to}",
+              "stay": "Den sitter på {from}: behåll den där och fråga inte igen"
+            }
+          },
           "confirm": {
             "title": "Flytta {name} till {to}?",
             "description": "När {name} slogs på eller av nyligen ändrades huvudsäkringen (eller mätaren den sitter efter) på **{to}**, inte på {from} där den är inställd. Den har troligen kopplats in i ett uttag på en annan fas.\n\nFlytta den till {to}? Sitter den trots allt på {from} kan du ignorera den här reparationen."
