@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.12.0 (2026-12-25)
+
+Thanks to @petterbellander for this release (#4).
 
 - **"It is on {from}: keep it there and stop asking."** The repair *{name} seems to have moved
   to {to}* now opens a menu: move the load, or keep it on its configured phase. Keeping it marks
