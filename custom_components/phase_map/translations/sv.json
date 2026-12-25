@@ -256,7 +256,7 @@
             "draw": "Effekten räknas",
             "portable": "Flyttbar: följ med när den flyttas till en annan fas",
             "parent": "Överordnad mätare",
-            "fixed": "Fast installerad: kontrollera aldrig flyttar"
+            "fixed": "Fast installerad: kontrollera aldrig om den flyttats"
           },
           "data_description": {
             "connected_phases": "Bara för en flerfaslast som mäts med en enda mätare, till exempel ett CEE-uttag eller en laddbox som mäts som totalt. Välj de andra faserna den är kopplad till: den ritas då som flerfaslast och kontrolleras inte för flyttar.",
@@ -361,7 +361,7 @@
           },
           "confirm": {
             "title": "Flytta {name} till {to}?",
-            "description": "När {name} slogs på eller av nyligen ändrades huvudsäkringen (eller mätaren den sitter efter) på **{to}**, inte på {from} där den är inställd. Den har troligen kopplats in i ett uttag på en annan fas.\n\nFlytta den till {to}? Sitter den trots allt på {from} kan du ignorera den här reparationen."
+            "description": "När {name} slogs på eller av nyligen ändrades huvudsäkringen (eller mätaren den sitter efter) på **{to}**, inte på {from} där den är inställd. Den har troligen kopplats in i ett uttag på en annan fas.\n\nFlytta den till {to}?"
           }
         },
         "abort": {

@@ -361,7 +361,7 @@
           },
           "confirm": {
             "title": "Move {name} to {to}?",
-            "description": "When {name} switched on or off recently, the main fuse (or the meter it sits behind) changed on **{to}**, not on {from} where it is configured. It has probably been plugged into a socket on another phase.\n\nMove it to {to}? If it is on {from} after all, ignore this repair instead."
+            "description": "When {name} switched on or off recently, the main fuse (or the meter it sits behind) changed on **{to}**, not on {from} where it is configured. It has probably been plugged into a socket on another phase.\n\nMove it to {to}?"
           }
         },
         "abort": {
