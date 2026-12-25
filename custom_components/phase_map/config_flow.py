@@ -27,6 +27,7 @@ from .const import (
     CONF_DRAW,
     CONF_ESTIMATED_PHASES,
     CONF_ESTIMATED_W,
+    CONF_FIXED,
     CONF_FUSE_A,
     CONF_HOLD_CURRENT_A,
     CONF_INFO_ENTITY,
@@ -686,7 +687,7 @@ class LoadSubentryFlow(ConfigSubentryFlow):
         else:
             (phase, meter), = data_in[CONF_CHANNELS].items()
             current = {"phase": phase, CONF_CONNECTED: [], CONF_DRAW: DRAW_PHASE,
-                       CONF_PORTABLE: bool(data_in.get(CONF_PORTABLE))}
+                       CONF_PORTABLE: bool(data_in.get(CONF_PORTABLE)), CONF_FIXED: bool(data_in.get(CONF_FIXED))}
         current.update({CONF_NAME: data_in.get(CONF_NAME, subentry.title), "entity": meter,
                         CONF_PARENT: data_in.get(CONF_PARENT) or NO_PARENT})
         schema = vol.Schema(
@@ -696,6 +697,7 @@ class LoadSubentryFlow(ConfigSubentryFlow):
                 vol.Required("phase"): _phase_select(self._phases, multiple=False),
                 **_multi_fields(self._phases, None),
                 vol.Optional(CONF_PORTABLE): selector.BooleanSelector(),
+                vol.Optional(CONF_FIXED): selector.BooleanSelector(),
                 **({vol.Optional(CONF_PARENT): self._parent_selector(candidates)} if candidates else {}),
             }
         )
@@ -703,6 +705,8 @@ class LoadSubentryFlow(ConfigSubentryFlow):
         if user_input is not None:
             if not _unit_ok(self.hass, user_input["entity"]):
                 errors["entity"] = "unsupported_unit"
+            if user_input.get(CONF_PORTABLE) and user_input.get(CONF_FIXED):
+                errors[CONF_FIXED] = "fixed_portable"
             parent = user_input.get(CONF_PARENT)
             parent = None if parent in (None, NO_PARENT) else parent
             if parent and self._outside_parent(_connected(user_input, self._phases), parent):
@@ -743,6 +747,8 @@ def _one_meter_data(name: str, meter: str, user_input: dict[str, Any], phases: l
         data: dict[str, Any] = {CONF_NAME: name, CONF_CHANNELS: {user_input["phase"]: meter}}
         if user_input.get(CONF_PORTABLE):
             data[CONF_PORTABLE] = True
+        elif user_input.get(CONF_FIXED):
+            data[CONF_FIXED] = True
         return data
     draw = user_input["phase"] if user_input.get(CONF_DRAW, DRAW_EQUAL) == DRAW_PHASE else DRAW_EQUAL
     return {CONF_NAME: name, CONF_CHANNELS: {}, CONF_METER: meter, CONF_CONNECTED: connected, CONF_DRAW: draw}

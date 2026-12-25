@@ -50,10 +50,12 @@ def test_confounded_event_is_skipped() -> None:
     assert not check.votes
 
 
-def _entry(hass: HomeAssistant, portable: bool) -> MockConfigEntry:
+def _entry(hass: HomeAssistant, portable: bool, fixed: bool = False) -> MockConfigEntry:
     data = {"name": "Kettle", "channels": {"L2": "sensor.kettle"}}
     if portable:
         data["portable"] = True
+    if fixed:
+        data["fixed"] = True
     entry = MockConfigEntry(
         domain="phase_map", title="Main fuse",
         data={"phases": ["L1", "L2", "L3"], "voltage": 230.0, "fuse_a": 20.0, "sources": SOURCES},
@@ -79,11 +81,11 @@ async def _boil(hass: HomeAssistant, freezer: FrozenDateTimeFactory, times: int,
             await hass.async_block_till_done()
 
 
-async def _setup(hass, portable):
+async def _setup(hass, portable, fixed=False):
     for e in SOURCES.values():
         set_amps(hass, e, 3.0)
     set_amps(hass, "sensor.kettle", 0, "W")
-    entry = _entry(hass, portable)
+    entry = _entry(hass, portable, fixed)
     await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     return entry
@@ -109,6 +111,8 @@ async def test_moved_load_raises_repair(hass: HomeAssistant, freezer: FrozenDate
     assert await async_setup_component(hass, "repairs", {})
     manager = repairs_flow_manager(hass)
     flow = await manager.async_init("phase_map", data={"issue_id": issue_id})
+    assert flow["type"] == "menu" and flow["menu_options"] == ["confirm", "stay"]
+    flow = await manager.async_configure(flow["flow_id"], {"next_step_id": "confirm"})
     assert flow["step_id"] == "confirm"
     flow = await manager.async_configure(flow["flow_id"], {})
     assert flow["type"] == "create_entry"
@@ -132,3 +136,37 @@ async def test_portable_load_follows(hass: HomeAssistant, freezer: FrozenDateTim
     await hass.async_block_till_done()
     assert entry.subentries["sub_kettle"].data["channels"] == {"L3": "sensor.kettle"}
     assert ir.async_get(hass).async_get_issue("phase_map", f"moved_{entry.entry_id}_sub_kettle") is None
+
+
+async def test_stay_keeps_the_phase_and_stops_asking(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    entry = await _setup(hass, portable=False)
+    await _boil(hass, freezer, 3)
+    issue_id = f"moved_{entry.entry_id}_sub_kettle"
+    assert ir.async_get(hass).async_get_issue("phase_map", issue_id) is not None
+
+    from homeassistant.components.repairs import repairs_flow_manager
+    from homeassistant.setup import async_setup_component
+
+    assert await async_setup_component(hass, "repairs", {})
+    manager = repairs_flow_manager(hass)
+    flow = await manager.async_init("phase_map", data={"issue_id": issue_id})
+    flow = await manager.async_configure(flow["flow_id"], {"next_step_id": "stay"})
+    assert flow["type"] == "create_entry"
+    await hass.async_block_till_done()
+    sub = entry.subentries["sub_kettle"]
+    assert sub.data["channels"] == {"L2": "sensor.kettle"}          # stays where it was
+    assert sub.data["fixed"] is True
+    assert ir.async_get(hass).async_get_issue("phase_map", issue_id) is None
+
+    # It is no longer checked: more events on L3 do not ask again
+    await _boil(hass, freezer, 3)
+    assert ir.async_get(hass).async_get_issue("phase_map", issue_id) is None
+    row = next(r for r in entry.runtime_data.payload()["loads"] if r["id"] == "sub_kettle")
+    assert "phase_check" not in row
+
+
+async def test_fixed_load_is_not_checked(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    entry = await _setup(hass, portable=False, fixed=True)
+    await _boil(hass, freezer, 3)
+    assert ir.async_get(hass).async_get_issue("phase_map", f"moved_{entry.entry_id}_sub_kettle") is None
+    assert entry.subentries["sub_kettle"].data["channels"] == {"L2": "sensor.kettle"}

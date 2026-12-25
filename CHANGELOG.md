@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- **"It is on {from}: keep it there and stop asking."** The repair *{name} seems to have moved
+  to {to}* now opens a menu: move the load, or keep it on its configured phase. Keeping it marks
+  the load as *wired in*, so it is no longer checked for moves and the question never comes back.
+  Before, the only way out was ignoring the repair in the Repairs list, and it came back as a new
+  repair once the votes had cleared and pointed elsewhere again (for example a heat pump that
+  shares switch-on moments with a stove on another phase).
+- **New option on a one-meter load: *Wired in: never check it for moves*** (⋮ → Reconfigure),
+  to set or clear the same thing by hand. A load cannot be both portable and wired in.
+
 ## 0.11.0 (2026-10-27)
 
 - **Choose what a load opens on the card.** A load with a meter per phase (a Shelly Pro 3EM
